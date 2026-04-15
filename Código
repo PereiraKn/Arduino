@@ -1,0 +1,97 @@
+int buttonPin = 7;
+int buttonFanPin = 6;
+
+int ledPin = 10;
+int fanPin = 5;
+
+int pinopir = 3;
+
+int estadoButton = 0;
+int ultimoEstado = 0;
+
+int estadoButtonFan = 0;
+int ultimoEstadoFan = 0;
+
+bool ledLigado = false;
+bool fanLigado = false;
+
+int acionamento;
+
+unsigned long tempoUltimoMovimento = 0;
+const unsigned long tempoLimite = 10000; // 30 segundos
+
+void setup() {
+  pinMode(ledPin, OUTPUT);
+  pinMode(fanPin, OUTPUT);
+
+  pinMode(buttonPin, INPUT);
+  pinMode(buttonFanPin, INPUT);
+
+  pinMode(pinopir, INPUT);
+
+  Serial.begin(9600);
+}
+
+void loop() {
+  // ---------------- BOTÃO LED ----------------
+  estadoButton = digitalRead(buttonPin);
+
+  if (estadoButton == HIGH && ultimoEstado == LOW) {
+    ledLigado = !ledLigado;
+
+    digitalWrite(ledPin, ledLigado);
+
+    Serial.println(ledLigado ? "LED Ligou" : "LED Desligou");
+
+    if (ledLigado) {
+      tempoUltimoMovimento = millis();
+    }
+
+    delay(200); // debounce
+  }
+
+  ultimoEstado = estadoButton;
+
+  // ---------------- BOTÃO VENTILADOR ----------------
+  estadoButtonFan = digitalRead(buttonFanPin);
+
+  if (estadoButtonFan == HIGH && ultimoEstadoFan == LOW) {
+    fanLigado = !fanLigado;
+
+    digitalWrite(fanPin, fanLigado);
+
+    Serial.println(fanLigado ? "Ventilador Ligou" : "Ventilador Desligou");
+
+    if (fanLigado) {
+      tempoUltimoMovimento = millis();
+    }
+
+    delay(200); // debounce
+  }
+
+  ultimoEstadoFan = estadoButtonFan;
+
+  // ---------------- SENSOR PIR ----------------
+  acionamento = digitalRead(pinopir);
+
+  if (acionamento == HIGH) {
+    tempoUltimoMovimento = millis();
+    Serial.println("Movimento detectado");
+  }
+
+  // ---------------- AUTO DESLIGAR POR INATIVIDADE ----------------
+  if (millis() - tempoUltimoMovimento >= tempoLimite) {
+
+    if (ledLigado) {
+      ledLigado = false;
+      digitalWrite(ledPin, LOW);
+      Serial.println("LED desligado por inatividade");
+    }
+
+    if (fanLigado) {
+      fanLigado = false;
+      digitalWrite(fanPin, LOW);
+      Serial.println("Ventilador desligado por inatividade");
+    }
+  }
+}
